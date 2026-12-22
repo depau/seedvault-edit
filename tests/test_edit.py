@@ -148,7 +148,6 @@ def add_snapshot(root: Path, token: int, apps: dict[str, bytes]) -> None:
 
 
 NOW = 1_797_000_000_000
-EDITED = NOW - 1
 
 
 @pytest.fixture
@@ -186,7 +185,10 @@ def test_edited_snapshots_are_older_than_others_on_the_same_day(with_edit, tmp_p
     backup = Backup(root, KEY)
     source = backup.latest_with(PKG)
     second = backup.create_edited(source, PKG, io.BytesIO(b"x"), "Second", tmp_path / "out2")
-    assert (backup.by_token(EDITED).edited, second.token) == (True, NOW - 2)
+    first = next(s for s in backup.snapshots if s.edited)
+    assert first.token != second.token
+    for edited in first, second:
+        assert NOW // DAY * DAY <= edited.token < NOW
 
 
 def test_no_token_left_on_the_oldest_day(tmp_path):
@@ -199,22 +201,22 @@ def test_no_token_left_on_the_oldest_day(tmp_path):
         )
 
 
-def remove(root: Path, token: int) -> None:
+def remove_edited(root: Path) -> None:
     backup = Backup(root, KEY)
-    for path in backup.removable_files(backup.by_token(token)):
+    for path in backup.removable_files(next(s for s in backup.snapshots if s.edited)):
         (root / path).unlink()
 
 
 def test_removal_restores_the_original_backup(with_edit):
     root, before = with_edit
-    remove(root, EDITED)
+    remove_edited(root)
     assert {p for p in root.rglob("*") if p.is_file()} == before
 
 
 def test_removal_keeps_blobs_reused_by_a_later_backup(with_edit):
     root, _ = with_edit
     add_snapshot(root, NOW + 1, {"@pm@": b"metadata 2", PKG: b"edited"})
-    remove(root, EDITED)
+    remove_edited(root)
     backup = Backup(root, KEY)
     assert b"".join(backup.app_data(backup.latest_with(PKG), PKG)) == b"edited"
 

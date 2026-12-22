@@ -49,7 +49,12 @@ once before you run the backup.
    uv run seedvault-edit create backup/ work/ new/ --label "EDITED Example: enable feature"
    ```
 
-   `new/` has the layout of `.SeedVaultAndroidBackup`. No file in it exists there already.
+   `new/` has the layout of `.SeedVaultAndroidBackup`. No file in it exists there already. For
+   WebDAV, with a remote set up in [rclone](https://rclone.org/webdav/):
+
+   ```sh
+   rclone copy --immutable new/ remote:.SeedVaultAndroidBackup
+   ```
 
 5. Check that the snapshot is listed, then run the restore command that `create` printed:
 
@@ -59,7 +64,9 @@ once before you run the backup.
    ```
 
    This replaces all data of the app. Don't skip the first command: if Seedvault can't find the
-   snapshot, it silently restores the app from another one.
+   snapshot, it silently restores the app from another one. Both can take minutes with WebDAV.
+
+   Check the result in the app. `restoreFinished: 0` also appears when there was nothing to restore.
 
 6. Remove the snapshot before the next backup. Copy the backup folder again, and delete the files
    that this lists from the backup location:
@@ -69,7 +76,11 @@ once before you run the backup.
    ```
 
    Always use a fresh copy here: a later backup may have started to use the same files, which are
-   then not listed.
+   then not listed. With rclone, save the list to a file and run:
+
+   ```sh
+   rclone delete --files-from list.txt remote:.SeedVaultAndroidBackup
+   ```
 
 ## Effect on normal backups
 

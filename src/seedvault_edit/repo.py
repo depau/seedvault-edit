@@ -1,6 +1,7 @@
 """Read-only access to a backup folder, and building of edited snapshots next to it."""
 
 import re
+import secrets
 from collections.abc import Iterator
 from dataclasses import dataclass
 from hashlib import sha256
@@ -89,13 +90,14 @@ class Backup:
         A token is a creation time in ms. Seedvault bases the next backup on the latest snapshot,
         and keeps the latest one of each of some days and weeks, but at least three. So use a time
         before the oldest normal snapshot, but on its day (in UTC): others always come first.
+
+        The time is random, because Seedvault keeps a copy of removed snapshots on the device and
+        would restore from that if a new one had the same token.
         """
         oldest = min(s.token for s in self.snapshots if s.repo == repo and not s.edited)
-        used = {s.token for s in self.snapshots}
-        token = next(t for t in range(oldest - 1, 0, -1) if t not in used)
-        if token // DAY != oldest // DAY:
+        if oldest % DAY == 0:
             raise ValueError("the oldest snapshot is from midnight, there is no token before it")
-        return token
+        return oldest - 1 - secrets.randbelow(oldest % DAY)
 
     def create_edited(
         self, source: StoredSnapshot, package: str, data: BinaryIO, label: str, out: Path
