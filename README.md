@@ -82,6 +82,31 @@ once before you run the backup.
    rclone delete --files-from list.txt remote:.SeedVaultAndroidBackup
    ```
 
+## Example: body temperature in Pixel Thermometer
+
+Without Google Play services, for example on CalyxOS with microG, the Thermometer app of the Pixel
+Pro phones only offers body temperature with a US SIM. The list of other supported countries is a
+flag that Google's servers send, and it never arrives. Once enabled, the feature stays on: the app
+remembers it in `shared_prefs/thermometer.xml` and then skips the country check.
+
+So follow the steps above for the package `com.google.android.apps.pixel.health`. In step 3, create
+`work/files/apps/com.google.android.apps.pixel.health/sp/thermometer.xml`, or add the `<boolean>`
+line if the file exists:
+
+```xml
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="is_bts_activated" value="true" />
+</map>
+```
+
+After the restore, open the app: it now offers body temperature. This lasts until you clear the
+app's data or uninstall it. Later backups include it.
+
+This was done on a Pixel 9 Pro with CalyxOS (Android 17) and version 1.0.947990598 of the app.
+Google offers the feature [only in some countries](https://support.google.com/googlehealth/answer/14505224),
+so check that yours is one of them.
+
 ## Effect on normal backups
 
 An edited snapshot is dated just before the oldest normal one, on the same day. So Seedvault never
